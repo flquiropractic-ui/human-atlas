@@ -8,6 +8,8 @@ An interactive 3D anatomy explorer built with React, Three.js, and shadcn/ui. Ta
 
 - Orbit, zoom, and select structures directly on the body.
 - Toggle individual systems or use skeleton and organ presets.
+- Combine body regions (head, neck, trunk, upper limbs, lower limbs) to show only the areas you need. The thoracolumbar spine, ribs and bony pelvis stay with the trunk; C1–C7 belong to the neck.
+- Remove individual structures to peel the anatomy layer by layer: use remove mode (eraser) and tap, or press H on a selection. Undo with Ctrl/Cmd+Z, or restore pieces from the Removed list.
 - Move from assembled anatomy to a spaced inventory of every visible piece.
 - Search anatomical names and source identifiers.
 - Isolate a selected structure and read its details.

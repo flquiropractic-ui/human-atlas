@@ -3,6 +3,8 @@ import {readFile} from 'node:fs/promises';
 import {createExplosionLayout} from '../app/explosion-layout.ts';
 import {PointerTap} from '../app/pointer-tap.ts';
 import {atlasTools} from '../app/agent-tools.ts';
+import {classifyRegions,ALL_REGIONS} from '../app/regions.ts';
+import {partShown} from '../app/anatomy.ts';
 
 for (const file of ['atlas.json']) {
   const atlas=JSON.parse(await readFile(new URL(`../public/models/${file}`,import.meta.url)));
@@ -29,6 +31,18 @@ for (const file of ['atlas.json']) {
   assert.throws(()=>inspect.execute({id:'nonexistent-structure'}));
   assert.equal(selected,previous);
   assert.throws(()=>find.execute({query:' '}));
+  const regions=classifyRegions(atlas);
+  assert.equal(regions.size,atlas.parts.length,'Every mesh has a body region');
+  for(const r of ALL_REGIONS)assert.ok([...regions.values()].filter(x=>x===r).length>50,`${r} has structures`);
+  const regionOfName=name=>regions.get(atlas.parts.find(p=>p.name===name).id);
+  for(const [name,region] of [['Mandible','head'],['Atlas','neck'],['Seventh cervical vertebra','neck'],['First thoracic vertebra','trunk'],['Sacrum','trunk'],['Right hip bone','trunk'],['Left humerus','upper-limb'],['Right clavicle','upper-limb'],['Left femur','lower-limb'],['Left calcaneus','lower-limb']])assert.equal(regionOfName(name),region,name);
+  const femur=atlas.parts.find(p=>p.name==='Left femur'),base={visible:['skeletal'],regions:['lower-limb'],hidden:[],selected:[],isolate:false};
+  assert.equal(partShown(femur,base,'lower-limb'),true);
+  assert.equal(partShown(femur,{...base,regions:['trunk']},'lower-limb'),false,'Region filter hides other regions');
+  assert.equal(partShown(femur,{...base,hidden:[femur.id]},'lower-limb'),false,'Removed structures stay hidden');
+  assert.equal(partShown(femur,{...base,hidden:[femur.id],selected:[femur.id]},'lower-limb'),true,'Searching a removed structure reveals it');
+  assert.equal(partShown(femur,{...base,regions:['trunk'],selected:[femur.id],isolate:true},'lower-limb'),true,'Isolation ignores filters');
+  console.log(`${file}: body regions (${ALL_REGIONS.map(r=>`${r} ${[...regions.values()].filter(x=>x===r).length}`).join(', ')}) and visibility rules passed.`);
   console.log(`${file}: packing at desktop/mobile aspect ratios and search/inspection contracts passed.`);
 }
 const tap=new PointerTap();
