@@ -20,7 +20,15 @@ export interface Part {id:string;name:string;conceptId:string;system:SystemId;ch
 export interface Concept {id:string;name:string;elements:string[]}
 export interface Atlas {version:string;sex?:'male';source?:string;scope?:string;parts:Part[];concepts:Concept[];chunks:{url:string;bytes:number;gzip?:string;gzipBytes?:number}[];triangles:number}
 export type View = 'three-quarter'|'front'|'back'|'side';
-export interface SceneState {inspectorOpen?:boolean;explode:number;visible:SystemId[];selected:string[];isolate:boolean;view:View;rotate:boolean;reset:number}
+import type {RegionId} from './regions';
+export interface SceneState {inspectorOpen?:boolean;explode:number;visible:SystemId[];regions:RegionId[];hidden:string[];selected:string[];isolate:boolean;view:View;rotate:boolean;reset:number}
+/** One visibility rule for the scene, picking, packing and counts. Selection always stays visible unless it was removed. */
+export function partShown(p:Part,s:Pick<SceneState,'visible'|'regions'|'hidden'|'selected'|'isolate'>,region:RegionId|undefined,sets?:{visible:Set<string>;regions:Set<string>;hidden:Set<string>;selected:Set<string>}){
+ const v=sets??{visible:new Set<string>(s.visible),regions:new Set<string>(s.regions),hidden:new Set(s.hidden),selected:new Set(s.selected)};
+ if(s.isolate)return v.selected.has(p.id);
+ if(v.selected.has(p.id))return true;
+ return v.visible.has(p.system)&&(!region||v.regions.has(region))&&!v.hidden.has(p.id);
+}
 export const DEFAULT_VISIBLE:SystemId[] = ['cardiac','sensory','skeletal','muscular','arterial','venous','nervous','respiratory','digestive','urinary','lymphatic','endocrine','reproductive','connective'];
 export const EXPLANATIONS:Record<string,string> = {
  'heart':'A muscular pump in the chest. Its right side sends blood to the lungs; its left side sends blood through the systemic circulation.',
